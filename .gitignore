@@ -1,0 +1,26 @@
+# ─── Input CSV files ───────────────────────────────────────────────────────────
+*.csv
+
+# ─── Generated reports ─────────────────────────────────────────────────────────
+api_execution_report_*.md
+login_verification_report_*.md
+reassign/reassign_report_*.md
+migration-1/migration_retry_report_*.md
+migration-1/migration_rollback_report_*.md
+
+# ─── IDE metadata ──────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+
+# ─── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+
+# ─── Secrets / local config overrides ─────────────────────────────────────────
+# Keep runner_config.json and reassign/reassign_config.json out of version control
+# because they contain credentials.
+checkMasterusers.json

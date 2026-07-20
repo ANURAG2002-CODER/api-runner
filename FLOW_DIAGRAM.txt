@@ -1,0 +1,261 @@
+UAM BULK API RUNNER - EXECUTION FLOW
+=====================================
+
+┌─────────────────────────────────────────────────────────────────┐
+│                         START                                    │
+└────────────────────────────┬────────────────────────────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STEP 1: LOGIN                                                   │
+│  ─────────────────────────────────────────────────────────────  │
+│  • POST /uam/auth/login                                         │
+│  • Extract authentication token                                 │
+│  • Store token for subsequent requests                          │
+└────────────────────────────┬────────────────────────────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STEP 2: CREATE ROLES                                           │
+│  ─────────────────────────────────────────────────────────────  │
+│  • Read: roles.csv                                              │
+│  • For each row:                                                │
+│    - POST /uam/roles/create                                     │
+│    - Log response                                               │
+│    - Wait (delay_seconds)                                       │
+└────────────────────────────┬────────────────────────────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STEP 3: CREATE TERRITORIES                                     │
+│  ─────────────────────────────────────────────────────────────  │
+│  • Read: territories.csv                                        │
+│  • For each row:                                                │
+│    - POST /uam/territories/create                               │
+│    - Log response                                               │
+│    - Wait (delay_seconds)                                       │
+└────────────────────────────┬────────────────────────────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STEP 4: CREATE USERS                                           │
+│  ─────────────────────────────────────────────────────────────  │
+│  • Read: users.csv                                              │
+│  • For each row:                                                │
+│    ┌──────────────────────────────────────────────────────┐   │
+│    │ PRESCRIPT LOGIC                                       │   │
+│    │ ─────────────────────────────────────────────────────│   │
+│    │ • Build user attributes based on Role                │   │
+│    │ • Process APP_ROLES:                                 │   │
+│    │   - "All Applications" → Add dashboard access        │   │
+│    │   - "Queue" → Add SUPPORT_ADMIN                      │   │
+│    │   - "UAM" → Add UAM admin roles                      │   │
+│    │   - "Masters" → Enable masters                       │   │
+│    │ • Add role-specific filters                          │   │
+│    │ • Enable/disable advanced search                     │   │
+│    └──────────────────────────────────────────────────────┘   │
+│    - POST /uam/users/create                                     │
+│    - Log response                                               │
+│    - Wait (delay_seconds)                                       │
+└────────────────────────────┬────────────────────────────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STEP 5: CREATE USER HIERARCHIES                                │
+│  ─────────────────────────────────────────────────────────────  │
+│  • Read: hierarchies.csv                                        │
+│  • For each row:                                                │
+│    - POST /uam/userHierarchies/create                           │
+│    - Log response                                               │
+│    - Wait (delay_seconds)                                       │
+└────────────────────────────┬────────────────────────────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  STEP 6: SAVE RESULTS                                           │
+│  ─────────────────────────────────────────────────────────────  │
+│  • Write all responses to api_results.json                      │
+│  • Include:                                                     │
+│    - API name                                                   │
+│    - Input data                                                 │
+│    - HTTP status                                                │
+│    - Response body                                              │
+└────────────────────────────┬────────────────────────────────────┘
+                             │
+                             ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                         END                                      │
+│  Results saved to: api_results.json                             │
+└─────────────────────────────────────────────────────────────────┘
+
+
+DATA FLOW
+=========
+
+roles.csv ──────────┐
+                    │
+territories.csv ────┼──► bulk_api_runner.py ──► API Server
+                    │          │
+users.csv ──────────┤          │
+                    │          ▼
+hierarchies.csv ────┘    api_results.json
+
+
+USER ATTRIBUTES LOGIC
+=====================
+
+Input: Role + APP_ROLES
+         │
+         ▼
+┌────────────────────────────────────────┐
+│ Default Attributes                     │
+│ • IB_ROLES: ["superadmin"]            │
+│ • UAM_ROLES: ["VIEW"]                 │
+│ • APP_ROLES: ["WORKSPACE_ADMIN"]      │
+│ • USER_ACCESS_ROLES: {...}            │
+│ • isMastersAllowed: false             │
+└────────────────┬───────────────────────┘
+                 │
+                 ▼
+┌────────────────────────────────────────┐
+│ Process APP_ROLES                      │
+│ ────────────────────────────────────  │
+│ "All Applications" → Add dashboard     │
+│ "Queue" → Add SUPPORT_ADMIN           │
+│ "UAM" → Add UAM admin                 │
+│ "Masters" → Enable masters            │
+└────────────────┬───────────────────────┘
+                 │
+                 ▼
+┌────────────────────────────────────────┐
+│ Add Role-Specific Filters              │
+│ ────────────────────────────────────  │
+│ RO → SalesRoApplication               │
+│ RM → SalesRmApplication               │
+│ NSM → SalesNsmApplication             │
+│ ELOpsManager → ElOpsApplication       │
+│ BranchOpsManager → BranchOpsApp       │
+└────────────────┬───────────────────────┘
+                 │
+                 ▼
+┌────────────────────────────────────────┐
+│ Advanced Search                        │
+│ ────────────────────────────────────  │
+│ Enabled for all EXCEPT:               │
+│ • ExternalRCU                         │
+│ • FIVendor                            │
+│ • FIManager                           │
+│ • ForexVendor                         │
+│ • Partner                             │
+│ • Student                             │
+└────────────────┬───────────────────────┘
+                 │
+                 ▼
+         Final Attributes
+
+
+FILE STRUCTURE
+==============
+
+Project Root
+│
+├── Scripts
+│   ├── bulk_api_runner.py      (Main script)
+│   ├── run_with_config.py      (Config runner)
+│   ├── view_results.py         (Results viewer)
+│   ├── test_setup.py           (Setup tester)
+│   └── quick_start.sh          (Quick start)
+│
+├── Configuration
+│   └── config.json             (Settings)
+│
+├── Data (Input)
+│   ├── roles.csv
+│   ├── territories.csv
+│   ├── users.csv
+│   └── hierarchies.csv
+│
+├── Output
+│   └── api_results.json        (Generated)
+│
+└── Documentation
+    ├── START_HERE.md
+    ├── README.md
+    ├── USAGE_GUIDE.md
+    ├── QUICK_REFERENCE.md
+    ├── CHECKLIST.md
+    ├── PROJECT_SUMMARY.md
+    └── FLOW_DIAGRAM.txt
+
+
+EXECUTION MODES
+===============
+
+┌─────────────────────────────────────────────────────────────┐
+│ INTERACTIVE MODE                                             │
+│ ─────────────────────────────────────────────────────────── │
+│ Command: python3 bulk_api_runner.py                         │
+│                                                              │
+│ • Prompts for each setting                                  │
+│ • Asks before each operation                                │
+│ • Good for: First time, testing, custom runs               │
+└─────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────┐
+│ CONFIG MODE                                                  │
+│ ─────────────────────────────────────────────────────────── │
+│ Command: python3 run_with_config.py                         │
+│                                                              │
+│ • Reads settings from config.json                           │
+│ • Runs automatically                                        │
+│ • Good for: Production, repeated runs, automation          │
+└─────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────┐
+│ QUICK START MODE                                             │
+│ ─────────────────────────────────────────────────────────── │
+│ Command: ./quick_start.sh                                    │
+│                                                              │
+│ • Checks setup                                              │
+│ • Lets you choose mode                                      │
+│ • Good for: Beginners, quick access                        │
+└─────────────────────────────────────────────────────────────┘
+
+
+ERROR HANDLING
+==============
+
+API Call
+   │
+   ├─► Success (200/201)
+   │   └─► Log success
+   │       Continue to next
+   │
+   └─► Error (4xx/5xx)
+       └─► Log error
+           Continue to next
+           (Don't stop execution)
+
+All results saved to api_results.json
+Review with: python3 view_results.py
+
+
+TIMING & DELAYS
+===============
+
+Without Delay (delay_seconds: 0)
+─────────────────────────────────
+API 1 ─► API 2 ─► API 3 ─► API 4
+Fast but may hit rate limits
+
+
+With Delay (delay_seconds: 0.5)
+────────────────────────────────
+API 1 ─► [0.5s] ─► API 2 ─► [0.5s] ─► API 3
+Recommended for production
+
+
+With Long Delay (delay_seconds: 1)
+───────────────────────────────────
+API 1 ─► [1s] ─► API 2 ─► [1s] ─► API 3
+Safe for strict rate limits

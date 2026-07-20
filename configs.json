@@ -1,0 +1,44 @@
+{
+  "base_url": "http://k8s-educatio-config-35f41dc897-1798420467.ap-south-1.elb.amazonaws.com",
+  "login": {
+    "email": "admin@kuliza.com",
+    "password": "admin"
+  },
+  "delay_seconds": 0.001,
+  "csv_files": {
+    "roles": "Incred UAM Setup_Prod_09Mar.xlsx - roles.csv",
+    "territories": "Incred UAM Setup_Prod_09Mar.xlsx - territories.csv",
+    "users": "Incred UAM Setup_Prod_16Mar.xlsx - users.csv",
+    "hierarchies": "Incred UAM Setup_Prod_09Mar.xlsx - userHierarchies.csv"
+  }
+}
+
+{
+  "base_url": "https://el-uat.internal-nprod.incred.com",
+  "login": {
+    "email": "admin@kuliza.com",
+    "password": "Admin@#5word!"
+  },
+  "delay_seconds": 0.001,
+  "csv_files": {
+   "roles": "Incred UAM Setup_Prod_09Mar.xlsx - roles.csv",
+    "territories": "Incred UAM Setup_Prod_09Mar.xlsx - territories.csv",
+    "users": "Incred UAM Setup_Prod_16Mar.xlsx - users.csv",
+    "hierarchies": "Incred UAM Setup_Prod_09Mar.xlsx - userHierarchies.csv"
+  }
+}
+
+{
+  "base_url": "https://el.internal-prod.incred.com",
+  "login": {
+    "email": "admin@uam.com",
+    "password": "Admin@#5word!"
+  },
+  "delay_seconds": 0.001,
+  "csv_files": {
+   "roles": "Incred UAM Setup_Prod_16Mar.xlsx - roles.csv",
+    "territories": "Incred UAM Setup_Prod_16Mar.xlsx - territories.csv",
+    "users": "Incred UAM Setup_Prod_16Mar.xlsx - users.csv",
+    "hierarchies": "Incred UAM Setup_Prod_16Mar.xlsx - userHierarchies.csv"
+  }
+}

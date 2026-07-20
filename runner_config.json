@@ -1,0 +1,14 @@
+{
+  "base_url": "https://el.internal-prod.incred.com",
+  "login": {
+    "email": "admin@uam.com",
+    "password": "Admin@#5word!"
+  },
+  "delay_seconds": 0.001,
+  "csv_files": {
+   "roles": "New Forex Vendor - roles.csv",
+    "territories": "Incred UAM Setup_Prod_16Mar.xlsx - territories.csv",
+    "users": "New Forex Vendor - users.csv",
+    "hierarchies": "New Forex Vendor - userHierarchies.csv"
+  }
+}
