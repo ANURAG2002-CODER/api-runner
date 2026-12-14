@@ -1,8 +1,8 @@
 {
-  "base_url": "https://el.internal-prod.incred.com",
+  "base_url": "{url}",
   "login": {
-    "email": "admin@uam.com",
-    "password": "Admin@#5word!"
+    "email": "{email}",
+    "password": "{password}"
   },
   "delay_seconds": 0.001,
   "csv_files": {

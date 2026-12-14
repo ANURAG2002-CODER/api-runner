@@ -1,8 +1,8 @@
 {
-  "base_url": "https://el.internal-prod.incred.com",
+  "base_url": "{url}",
   "login": {
-    "email": "keven.sebastian@incred.com",
-    "password": "Td4xj9"
+    "email": "{email}",
+    "password": "{password}"
   },
   "delay_seconds": 0.5,
   "csv_file": "Reassign RO(Gopal) - Sheet1.csv"
