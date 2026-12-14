@@ -314,7 +314,9 @@ def build_user_attributes(role, app_roles=""):
         "NSM": "SalesNsmApplication",
         "ELOpsManager": "ElOpsApplication",
         "BranchOpsManager": "BranchOpsApplication",
-        "TeleCallerManager": "SalesTelecallerManagerApplication"
+        "TeleCallerManager": "SalesTelecallerManagerApplication",
+        "RiskManager": "RiskManagerApplication",
+        "CollectionsManager": "RiskManagerApplication"
     }
     
     # Process APP_ROLES
@@ -689,11 +691,11 @@ def main():
         # Login
         login()
         
-        # Run operations
-        try:
-            run_bulk("CREATE ROLES", ROLES_CSV, create_role)
-        except Exception as e:
-            print(f"\n❌ ERROR in CREATE ROLES: {str(e)}")
+        # # Run operations
+        # try:
+        #     run_bulk("CREATE ROLES", ROLES_CSV, create_role)
+        # except Exception as e:
+        #     print(f"\n❌ ERROR in CREATE ROLES: {str(e)}")
         
         # try:
         #     run_bulk("CREATE TERRITORIES", TERRITORIES_CSV, create_territory)
