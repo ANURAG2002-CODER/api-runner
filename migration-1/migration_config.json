@@ -1,5 +1,5 @@
 {
-  "base_url": "https://el-uat.internal-nprod.incred.com",
+  "base_url": "{url}",
   "delay_seconds": 0.001,
   "application_ids": [
     "LL50402",
