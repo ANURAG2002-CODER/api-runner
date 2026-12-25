@@ -117,12 +117,18 @@ def _call(method: str, path: str, body: str | None, app_id: str, operation: str)
 
 def step_convert(app_id: str) -> tuple[bool, str | None]:
     """
-    Run convert_json on data/{appID}.txt.
+    Run convert_json on data/{appID}.txt or data/{appID}.json (whichever exists).
     Returns (success, converted_json_string_or_None).
     """
-    src = DATA_DIR / f"{app_id}.txt"
-    if not src.exists():
-        msg = f"data/{app_id}.txt not found — skipping accept migration"
+    src = None
+    for ext in (".txt", ".json"):
+        candidate = DATA_DIR / f"{app_id}{ext}"
+        if candidate.exists():
+            src = candidate
+            break
+
+    if src is None:
+        msg = f"data/{app_id}.txt / .json not found — skipping accept migration"
         print(f"  ⚠️  {msg}")
         ALL_RESULTS.append({
             "operation":      "CONVERT_JSON",

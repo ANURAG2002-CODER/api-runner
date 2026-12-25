@@ -7,9 +7,31 @@ from pathlib import Path
 def transform_life_insurance_answers(data):
     """Coerce InsuranceQuestion.answer from Boolean to String.
 
-    Walks applicationDecisioningData.{applicant}.insurances.lifeInsuranceDetails.questions
-    for student and coApplicant1-4, converting bare True/False answers into "Yes"/"No"
-    strings so they match the updated String schema type.
+    The schema for InsuranceQuestionInput.answer was changed from Boolean to String
+    (commit 27606a098). Old migrated data stored answers as bare booleans, e.g.:
+
+        lifeInsuranceDetails: {
+            questions: {
+                question1:  { answer: false },
+                question2:  { answer: false },
+                ...
+                question12: { answer: false }
+            }
+        }
+
+    The updated schema expects strings instead:
+
+        lifeInsuranceDetails: {
+            questions: {
+                question1:  { answer: "No" },
+                question2:  { answer: "No" },
+                ...
+                question12: { answer: "No" }
+            }
+        }
+
+    This function walks applicationDecisioningData.{applicant}.insurances.lifeInsuranceDetails.questions
+    for student and coApplicant1-4 and converts every bare true → "Yes" / false → "No" in-place.
 
     Handles both top-level applicationDecisioningData and nested variants
     (e.g. data.applicationDecisioningData, sourceApplicationData.applicationDecisioningData).
@@ -218,6 +240,47 @@ def validate_address_proofs(data):
         )
 
 
+def parse_change_request_document(data):
+    """Reshape sanctionTermChanges.changeRequestDocument into a folderId wrapper.
+
+    The field arrives as a raw JSON string, e.g.:
+        changeRequestDocument: "[{\"description\":\"\",\"language\":\"eng\",
+            \"id\":\"1744107949381-Cibiloverdueclearanceproof.pdf\", ...}]"
+
+    It needs to become:
+        changeRequestDocument: {
+            "folderId": "[{\"description\":\"\",\"language\":\"eng\",
+                \"id\":\"1744107949381-Cibiloverdueclearanceproof.pdf\", ...}]"
+        }
+
+    The string value is copied as-is into folderId — no parsing or serialisation.
+
+    Path: sourceApplicationData.applicationDecisioningData
+              .migrationData.changeRequest.sanctionTermChanges.changeRequestDocument
+    """
+    if not isinstance(data, dict):
+        return
+
+    try:
+        stc = (data["sourceApplicationData"]
+                   ["applicationDecisioningData"]
+                   ["migrationData"]
+                   ["changeRequest"]
+                   ["sanctionTermChanges"])
+    except (KeyError, TypeError):
+        return
+
+    if not isinstance(stc, dict):
+        return
+
+    doc = stc.get("changeRequestDocument")
+    if not isinstance(doc, str):
+        return
+
+    stc["changeRequestDocument"] = {"folderId": doc}
+
+
+
 def convert_invalid_json(input_file, output_file):
     try:
         input_path = Path(input_file)
@@ -225,6 +288,16 @@ def convert_invalid_json(input_file, output_file):
 
         # Read the input file
         raw_content = input_path.read_text(encoding="utf-8").strip()
+
+        # Unwrap .json envelope: {"data": "{data={...}}", "message": ..., "status": ...}
+        # Some files arrive as a valid JSON object whose "data" key holds the raw
+        # {data=...} string. Pull that string out before the normal extraction step.
+        try:
+            outer = json.loads(raw_content)
+            if isinstance(outer, dict) and "data" in outer and isinstance(outer["data"], str):
+                raw_content = outer["data"].strip()
+        except json.JSONDecodeError:
+            pass  # not a JSON envelope — continue with raw content as-is
 
         # Strip outer wrapper if present: {data=<json>, appId=..., ...} → <json>
         # Migration export files arrive wrapped in a non-JSON envelope with multiple
@@ -246,15 +319,15 @@ def convert_invalid_json(input_file, output_file):
             print(f"Error: parsed JSON is not an object: {type(json_data).__name__}")
             return
 
-        # Normalise InsuranceQuestion.answer from Boolean to String.
-        # Commit 27606a098 changed InsuranceQuestionInput.answer from Boolean to String,
-        # so old data stored as bare true/false now fails with
-        # CoercingParseLiteralException: Expected StringValue but was BooleanValue.
-        # Convert any Boolean answer under lifeInsuranceDetails.questions to "Yes"/"No".
-        transform_life_insurance_answers(json_data)
+        # transform_life_insurance_answers(json_data)
+        # Not required anymore — schema no longer needs Boolean→String coercion for
+        # lifeInsuranceDetails.questions answers.
 
         # Parse migrationData.portalUsersComments from an escaped JSON string into a list.
         parse_portal_users_comments(json_data)
+
+        # Parse sanctionTermChanges.changeRequestDocument from an escaped JSON string into a list.
+        parse_change_request_document(json_data)
 
         # Validate permanentAddressProof and currentAddressProof for all applicants.
         # Raises ValueError immediately if any value is outside the allowed set.
